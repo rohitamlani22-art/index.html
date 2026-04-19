@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balance Matching — Atharva Group</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:ital,wght@0,300;0,700;0,900;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ec;
+  --surface: #fff;
+  --surface2: #edeae2;
+  --border: #d8d3c8;
+  --accent: #1a3a2a;
+  --green: #2d6a4f;
+  --red: #b5292a;
+  --gold: #b08a2e;
+  --blue: #1a5276;
+  --text: #1c1a16;
+  --muted: #7a7062;
+  --mono: 'IBM Plex Mono', monospace;
+  --serif: 'Fraunces', serif;
+  --sans: 'DM Sans', sans-serif;
+  --r: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; }
+
+.topbar {
+  background:var(--accent); color:#fff;
+  padding:0 2rem; display:flex; align-items:center; justify-content:space-between;
+  height:54px; position:sticky; top:0; z-index:200;
+  box-shadow:0 2px 10px rgba(0,0,0,.18);
+}
+.topbar .logo { font-family:var(--serif); font-size:1.05rem; font-weight:700; }
+.topbar .logo em { font-weight:300; font-size:.82rem; color:rgba(255,255,255,.55); margin-left:6px; }
+.tbr { display:flex; align-items:center; gap:10px; }
+.badge { font-family:var(--mono); font-size:.62rem; letter-spacing:.08em;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  padding:5px 12px; border-radius:100px; color:rgba(255,255,255,.7); }
+.tbtn { font-family:var(--mono); font-size:.65rem; letter-spacing:.05em;
+  background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25);
+  color:#fff; padding:6px 13px; border-radius:var(--r); cursor:pointer; transition:.2s; }
+.tbtn:hover { background:rgba(255,255,255,.28); }
+
+.layout { display:grid; grid-template-columns:210px 1fr; min-height:calc(100vh - 54px); }
+
+.sidebar {
+  background:var(--surface); border-right:1px solid var(--border);
+  padding:1.2rem 0; position:sticky; top:54px; height:calc(100vh - 54px); overflow-y:auto;
+}
+.s-label { font-family:var(--mono); font-size:.58rem; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); padding:0 1rem; margin:1rem 0 .35rem; }
+.nav-item {
+  display:block; width:100%; text-align:left; font-size:.82rem; color:var(--muted);
+  padding:.52rem 1rem; border:none; background:none; cursor:pointer;
+  border-left:2px solid transparent; transition:.15s;
+}
+.nav-item:hover { color:var(--text); background:var(--surface2); }
+.nav-item.active { color:var(--accent); font-weight:500; border-left-color:var(--accent); background:rgba(26,58,42,.06); }
+.nav-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:7px; vertical-align:middle; }
+
+.content { padding:2rem 2.5rem; max-width:1100px; }
+
+.page-hd { margin-bottom:1.6rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+.page-hd h1 { font-family:var(--serif); font-size:1.75rem; font-weight:700; letter-spacing:-.02em; }
+.page-hd p { font-size:.78rem; color:var(--muted); margin-top:3px; }
+
+.sum-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.9rem; margin-bottom:1.8rem; }
+.sum-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:1.1rem 1.2rem; }
+.sum-card .lbl { font-family:var(--mono); font-size:.58rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+.sum-card .val { font-family:var(--mono); font-size:1.05rem; font-weight:600; }
+.sum-card .val.g { color:var(--green); }
+.sum-card .val.r { color:var(--red); }
+
+.ov-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.8rem; }
+.ov-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:1.2rem; }
+.ov-card h3 { font-family:var(--serif); font-size:1.05rem; font-weight:700; margin-bottom:.9rem; }
+.ov-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border); font-size:.77rem; }
+.ov-row:last-child { border-bottom:none; }
+.ov-row .cl { color:var(--muted); }
+.ov-row .cv { font-family:var(--mono); font-size:.77rem; }
+.tag { display:inline-block; font-family:var(--mono); font-size:.52rem; letter-spacing:.06em;
+  text-transform:uppercase; padding:2px 7px; border-radius:3px; vertical-align:middle; margin-left:6px; }
+.tag.s { background:rgba(45,106,79,.1); color:var(--green); }
+.tag.d { background:rgba(181,41,42,.1); color:var(--red); }
+
+.bal-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:1.1rem 1.4rem; border-radius:var(--r); margin-bottom:1.5rem; border:2px solid;
+}
+.bal-bar.s { background:rgba(45,106,79,.05); border-color:rgba(45,106,79,.3); }
+.bal-bar.d { background:rgba(181,41,42,.05); border-color:rgba(181,41,42,.3); }
+.bal-bar .bl { font-family:var(--mono); font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; }
+.bal-bar .bv { font-family:var(--mono); font-size:1.3rem; font-weight:600; }
+.bal-bar.s .bl, .bal-bar.s .bv { color:var(--green); }
+.bal-bar.d .bl, .bal-bar.d .bv { color:var(--red); }
+.bal-bar .bsub { font-size:.72rem; color:var(--muted); margin-top:3px; font-family:var(--mono); }
+
+.section-panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); margin-bottom:1.4rem; overflow:hidden; }
+.panel-hd { display:flex; align-items:center; justify-content:space-between;
+  padding:.8rem 1.1rem; background:var(--surface2); border-bottom:1px solid var(--border); }
+.panel-hd h3 { font-size:.82rem; font-weight:600; }
+.panel-hd .chip { font-family:var(--mono); font-size:.72rem; font-weight:600; color:var(--gold); }
+
+.col-hd { display:grid; grid-template-columns:1fr 110px 140px 36px; padding:.45rem 1.1rem;
+  background:var(--surface2); border-bottom:1px solid var(--border); gap:0; }
+.col-hd span { font-family:var(--mono); font-size:.58rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.col-hd span:nth-child(3) { text-align:right; padding-right:4px; }
+
+.erow {
+  display:grid; grid-template-columns:1fr 110px 140px 36px;
+  align-items:stretch; border-bottom:1px solid var(--border); gap:0;
+}
+.erow:hover { background:#fafaf8; }
+
+.erow input[type="text"],
+.erow input[type="number"] {
+  font-family:var(--sans); font-size:.82rem; color:var(--text);
+  background:transparent; border:none; outline:none; width:100%;
+  padding:.55rem .75rem; min-width:0;
+}
+.erow input[type="text"]:focus,
+.erow input[type="number"]:focus { background:rgba(26,58,42,.05); }
+.erow input[type="number"] { font-family:var(--mono); text-align:right; -moz-appearance:textfield; }
+.erow input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; }
+
+.erow .cur-cell { display:flex; align-items:center; padding:0 8px; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+.erow select {
+  font-family:var(--mono); font-size:.72rem;
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:4px 6px; border-radius:4px;
+  outline:none; cursor:pointer; width:100%;
+}
+.erow .amt-cell { display:flex; align-items:center; border-right:1px solid var(--border); }
+.erow .del-cell { display:flex; align-items:center; justify-content:center; }
+.erow .del-btn {
+  background:none; border:none; cursor:pointer; color:var(--muted);
+  font-size:.82rem; width:28px; height:28px; border-radius:4px;
+  display:flex; align-items:center; justify-content:center; transition:.15s;
+}
+.erow .del-btn:hover { background:rgba(181,41,42,.1); color:var(--red); }
+
+.erow-note { padding:0 .75rem .4rem; border-bottom:1px solid var(--border); background:transparent; }
+.erow-note input {
+  font-family:var(--sans); font-size:.7rem; color:var(--muted);
+  background:transparent; border:none; outline:none; width:100%; font-style:italic;
+}
+
+.add-btn {
+  display:flex; align-items:center; gap:7px; padding:.65rem 1.1rem;
+  font-size:.78rem; color:var(--muted); font-family:var(--sans);
+  background:none; border:none; cursor:pointer; width:100%;
+  border-top:1px dashed var(--border); transition:.15s;
+}
+.add-btn:hover { color:var(--accent); background:rgba(26,58,42,.04); }
+.add-btn .plus { width:17px; height:17px; border:1.5px solid currentColor;
+  border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  font-size:.8rem; flex-shrink:0; }
+
+.total-row { display:grid; grid-template-columns:1fr 110px 140px 36px;
+  padding:.65rem 1.1rem; background:rgba(26,58,42,.05); border-top:2px solid var(--border); }
+.total-row .tl { font-family:var(--mono); font-size:.67rem; letter-spacing:.08em;
+  text-transform:uppercase; font-weight:600; color:var(--accent); }
+.total-row .tv { font-family:var(--mono); font-size:.82rem; font-weight:600;
+  color:var(--accent); text-align:right; grid-column:3; }
+
+.settings-wrap { max-width:420px; }
+.settings-wrap label { font-family:var(--mono); font-size:.62rem; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--muted); display:block; margin-bottom:5px; margin-top:1rem; }
+.settings-wrap input {
+  font-family:var(--mono); font-size:.88rem; color:var(--text);
+  padding:8px 11px; border:1px solid var(--border);
+  border-radius:var(--r); background:var(--surface2); width:100%; outline:none;
+}
+.settings-wrap input:focus { border-color:var(--accent); }
+.btn-row { display:flex; gap:8px; margin-top:1.4rem; }
+.btn-primary { background:var(--accent); color:#fff; border:none; padding:9px 18px;
+  border-radius:var(--r); font-family:var(--mono); font-size:.72rem; cursor:pointer; }
+.btn-danger { background:var(--surface2); color:var(--red); border:1px solid var(--border);
+  padding:9px 18px; border-radius:var(--r); font-family:var(--mono); font-size:.72rem; cursor:pointer; }
+
+.toast { position:fixed; bottom:1.8rem; right:1.8rem;
+  background:var(--accent); color:#fff; font-family:var(--mono); font-size:.73rem;
+  padding:9px 16px; border-radius:var(--r);
+  opacity:0; transform:translateY(8px); transition:.3s; pointer-events:none; z-index:999; }
+.toast.show { opacity:1; transform:translateY(0); }
+
+@media(max-width:860px){
+  .layout { grid-template-columns:1fr; }
+  .sidebar { display:none; }
+  .sum-grid { grid-template-columns:repeat(2,1fr); }
+  .ov-grid { grid-template-columns:1fr; }
+  .content { padding:1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Atharva Group <em>Balance Matching · FY 25-26</em></div>
+  <div class="tbr">
+    <div class="badge" id="dateBadge">AS ON 15 APR 2026</div>
+    <button class="tbtn" onclick="saveData()">💾 Save</button>
+    <button class="tbtn" onclick="exportJSON()">⬇ Export</button>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="s-label">Dashboard</div>
+    <button class="nav-item active" data-page="overview">
+      <span class="nav-dot" style="background:#1a3a2a"></span>Overview
+    </button>
+    <div class="s-label" style="margin-top:1.2rem">Companies</div>
+    <button class="nav-item" data-page="atharva">
+      <span class="nav-dot" style="background:#c8622a"></span>Atharva
+    </button>
+    <button class="nav-item" data-page="vardhman">
+      <span class="nav-dot" style="background:#2d6a4f"></span>Vardhman
+    </button>
+    <button class="nav-item" data-page="viaan">
+      <span class="nav-dot" style="background:#b08a2e"></span>Viaan
+    </button>
+    <div class="s-label" style="margin-top:1.2rem">Config</div>
+    <button class="nav-item" data-page="settings">
+      <span class="nav-dot" style="background:#7a7062"></span>Settings
+    </button>
+  </nav>
+  <main class="content" id="content"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════ DATA ══════════════════════════════════════════════════════
+const DEFAULTS = {
+  asOn:"15 Apr 2026", fxRate:89,
+  companies:{
+    atharva:{name:"Atharva",color:"#c8622a",
+      receivables:[
+        {id:"ar1",name:"Customers (Atharva)",      currency:"INR",amount:0,        note:""},
+        {id:"ar2",name:"Rodtep 2025-26",            currency:"INR",amount:373932,   note:""},
+        {id:"ar3",name:"GST 2025-26",               currency:"INR",amount:3817990,  note:""},
+        {id:"ar4",name:"Drawback 2025-26",          currency:"INR",amount:0,        note:""},
+        {id:"ar5",name:"Stock in Hand",             currency:"INR",amount:15340205, note:""},
+        {id:"ar6",name:"Bank Balance",              currency:"INR",amount:929305,   note:""},
+        {id:"ar7",name:"Transfer to Vardhman",      currency:"INR",amount:7500000,  note:""},
+        {id:"ar8",name:"Loans — MSR",               currency:"INR",amount:1350000,  note:""}
+      ],
+      payables:[
+        {id:"ap1",name:"Ganesh",          currency:"INR",amount:1992118,  note:""},
+        {id:"ap2",name:"Maa Bhagwati",    currency:"INR",amount:698196,   note:""},
+        {id:"ap3",name:"Omkar",           currency:"INR",amount:12276515, note:""},
+        {id:"ap4",name:"RM Creation",     currency:"INR",amount:2960414,  note:""},
+        {id:"ap5",name:"Misc Payments",   currency:"INR",amount:1500000,  note:"Approx"},
+        {id:"ap6",name:"Deposit from MA", currency:"USD",amount:90000,    note:"₹80,10,000"},
+        {id:"ap7",name:"Deposit from RP", currency:"USD",amount:29397.75, note:"₹26,16,400"}
+      ]
+    },
+    vardhman:{name:"Vardhman",color:"#2d6a4f",
+      receivables:[
+        {id:"vr1",name:"Customers (Vardhman)", currency:"USD",amount:219497,  note:"Export debtors"},
+        {id:"vr2",name:"Rodtep 2025-26",       currency:"INR",amount:1353749, note:""},
+        {id:"vr3",name:"GST 2025-26",          currency:"INR",amount:2634273, note:""},
+        {id:"vr4",name:"Drawback 2025-26",     currency:"INR",amount:352699,  note:""},
+        {id:"vr5",name:"Stock in Hand",        currency:"INR",amount:5430709, note:""},
+        {id:"vr6",name:"Old Stock",            currency:"INR",amount:1200000, note:""},
+        {id:"vr7",name:"Bank Balance",         currency:"INR",amount:542000,  note:""},
+        {id:"vr8",name:"Loans — PV",           currency:"INR",amount:900000,  note:""}
+      ],
+      payables:[
+        {id:"vp1",name:"Vivaa",             currency:"INR",amount:8260450, note:""},
+        {id:"vp2",name:"Pending PV Salary", currency:"INR",amount:400000,  note:""}
+      ]
+    },
+    viaan:{name:"Viaan",color:"#b08a2e",
+      receivables:[
+        {id:"vir1",name:"Customers (Viaan)",  currency:"INR",amount:7238071, note:""},
+        {id:"vir2",name:"Rodtep 2025-26",     currency:"INR",amount:399722,  note:""},
+        {id:"vir3",name:"GST 2025-26",        currency:"INR",amount:896609,  note:""},
+        {id:"vir4",name:"Drawback 2025-26",   currency:"INR",amount:189594,  note:""},
+        {id:"vir5",name:"Stock in Hand",      currency:"INR",amount:0,       note:""},
+        {id:"vir6",name:"Bank Balance",       currency:"INR",amount:0,       note:""}
+      ],
+      payables:[
+        {id:"vip1",name:"Varni",              currency:"INR",amount:505266, note:""},
+        {id:"vip2",name:"Vivaa",              currency:"INR",amount:223522, note:""},
+        {id:"vip3",name:"Coral + Mahalaxmi",  currency:"INR",amount:128843, note:""}
+      ]
+    }
+  }
+};
+
+let D = JSON.parse(localStorage.getItem('bmApp2') || JSON.stringify(DEFAULTS));
+let curPage = 'overview';
+
+// ══════ HELPERS ════════════════════════════════════════════════
+const toINR = (a,c) => c==='USD' ? a*D.fxRate : a;
+const fmt   = n => '₹'+Math.round(n).toLocaleString('en-IN');
+const uid   = () => '_'+Math.random().toString(36).slice(2,9);
+const esc   = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function coTotals(co){
+  const rec=co.receivables.reduce((s,r)=>s+toINR(r.amount,r.currency),0);
+  const pay=co.payables.reduce((s,r)=>s+toINR(r.amount,r.currency),0);
+  return{rec,pay,net:rec-pay};
+}
+function allTotals(){
+  let rec=0,pay=0;
+  Object.values(D.companies).forEach(c=>{const t=coTotals(c);rec+=t.rec;pay+=t.pay;});
+  return{rec,pay,net:rec-pay};
+}
+function saveData(){
+  localStorage.setItem('bmApp2',JSON.stringify(D));
+  toast('Saved ✓');
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download='balance_data.json'; a.click();
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+// ══════ NAVIGATION ═════════════════════════════════════════════
+document.getElementById('sidebar').addEventListener('click',e=>{
+  const btn=e.target.closest('.nav-item');
+  if(!btn) return;
+  curPage=btn.dataset.page;
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPage();
+});
+
+// ══════ RENDER ═════════════════════════════════════════════════
+function renderPage(){
+  const el=document.getElementById('content');
+  if(curPage==='overview') el.innerHTML=htmlOverview();
+  else if(curPage==='settings') el.innerHTML=htmlSettings();
+  else el.innerHTML=htmlCompany(curPage);
+  document.getElementById('dateBadge').textContent='AS ON '+D.asOn.toUpperCase();
+  // Attach single delegated listener to content
+  el.removeEventListener('input',onInput);
+  el.removeEventListener('change',onChange);
+  el.removeEventListener('click',onClick);
+  el.addEventListener('input',onInput);
+  el.addEventListener('change',onChange);
+  el.addEventListener('click',onClick);
+}
+
+function htmlOverview(){
+  const t=allTotals(); const s=t.net>=0;
+  const cards=Object.entries(D.companies).map(([k,co])=>{
+    const ct=coTotals(co); const cs=ct.net>=0;
+    return`<div class="ov-card">
+      <h3 style="color:${co.color}">${co.name} <span class="tag ${cs?'s':'d'}">${cs?'Surplus':'Deficit'}</span></h3>
+      <div class="ov-row"><span class="cl">Receivables</span><span class="cv" style="color:var(--blue)">${fmt(ct.rec)}</span></div>
+      <div class="ov-row"><span class="cl">Payables</span><span class="cv" style="color:var(--red)">${fmt(ct.pay)}</span></div>
+      <div class="ov-row"><span class="cl">Net</span><span class="cv" style="color:${cs?'var(--green)':'var(--red)'}">${cs?'+':''}${fmt(ct.net)}</span></div>
+    </div>`;
+  }).join('');
+  return`
+  <div class="page-hd"><h1>Overview</h1><p>All three entities · FY 2025-26</p></div>
+  <div class="sum-grid">
+    <div class="sum-card"><div class="lbl">Total Receivables</div><div class="val">${fmt(t.rec)}</div></div>
+    <div class="sum-card"><div class="lbl">Total Payables</div><div class="val">${fmt(t.pay)}</div></div>
+    <div class="sum-card"><div class="lbl">Group Net</div><div class="val ${s?'g':'r'}">${s?'+':''}${fmt(t.net)}</div></div>
+    <div class="sum-card"><div class="lbl">USD / INR Rate</div><div class="val">₹${D.fxRate}</div></div>
+  </div>
+  <div class="ov-grid">${cards}</div>
+  <div class="bal-bar ${s?'s':'d'}">
+    <div><div class="bl">Consolidated Net Balance</div><div class="bsub">${fmt(t.rec)} − ${fmt(t.pay)}</div></div>
+    <div class="bv">${s?'+':''}${fmt(t.net)}</div>
+  </div>`;
+}
+
+function htmlCompany(key){
+  const co=D.companies[key]; const t=coTotals(co); const s=t.net>=0;
+  return`
+  <div class="page-hd"><h1 style="color:${co.color}">${co.name}</h1><p>Receivables &amp; Payables · FY 2025-26</p></div>
+  <div class="bal-bar ${s?'s':'d'}" id="balBar">
+    <div><div class="bl">Net Balance — ${co.name}</div><div class="bsub">${fmt(t.rec)} − ${fmt(t.pay)}</div></div>
+    <div class="bv">${s?'+':''}${fmt(t.net)}</div>
+  </div>
+  ${htmlTable(key,'receivables')}
+  ${htmlTable(key,'payables')}`;
+}
+
+function htmlTable(coKey,type){
+  const co=D.companies[coKey];
+  const items=co[type];
+  const total=items.reduce((s,r)=>s+toINR(r.amount,r.currency),0);
+  const icon=type==='receivables'?'📥':'📤';
+  const rows=items.map(r=>rowHTML(coKey,type,r)).join('');
+  return`
+  <div class="section-panel">
+    <div class="panel-hd">
+      <h3>${icon} ${type==='receivables'?'Receivables':'Payables'}</h3>
+      <span class="chip" id="chip-${coKey}-${type}">${fmt(total)}</span>
+    </div>
+    <div class="col-hd">
+      <span>Description</span><span>Currency</span><span>Amount</span><span></span>
+    </div>
+    <div id="rows-${coKey}-${type}">${rows}</div>
+    <button class="add-btn" data-action="add" data-co="${coKey}" data-type="${type}">
+      <span class="plus">+</span> Add entry
+    </button>
+    <div class="total-row">
+      <span class="tl">Total (INR equiv.)</span><span></span>
+      <span class="tv" id="tv-${coKey}-${type}">${fmt(total)}</span>
+      <span></span>
+    </div>
+  </div>`;
+}
+
+function rowHTML(coKey,type,r){
+  return`
+  <div class="erow" data-id="${r.id}" data-co="${coKey}" data-type="${type}">
+    <input type="text" class="f-name" value="${esc(r.name)}" placeholder="Description">
+    <div class="cur-cell">
+      <select class="f-cur">
+        <option value="INR" ${r.currency==='INR'?'selected':''}>INR</option>
+        <option value="USD" ${r.currency==='USD'?'selected':''}>USD</option>
+      </select>
+    </div>
+    <div class="amt-cell">
+      <input type="number" class="f-amt" value="${r.amount||''}" placeholder="0" step="0.01">
+    </div>
+    <div class="del-cell">
+      <button class="del-btn" data-action="delete" title="Remove row">✕</button>
+    </div>
+  </div>
+  <div class="erow-note" data-parent="${r.id}">
+    <input type="text" class="f-note" value="${esc(r.note)}" placeholder="Note (optional)"
+      data-id="${r.id}" data-co="${coKey}" data-type="${type}">
+  </div>`;
+}
+
+function htmlSettings(){
+  return`
+  <div class="page-hd"><h1>Settings</h1><p>Date &amp; exchange rate</p></div>
+  <div class="settings-wrap">
+    <label>As-On Date</label>
+    <input type="text" id="cfgDate" value="${esc(D.asOn)}" placeholder="e.g. 15 Apr 2026">
+    <label>USD / INR Exchange Rate</label>
+    <input type="number" id="cfgFX" value="${D.fxRate}" step="0.01">
+    <div class="btn-row">
+      <button class="btn-primary" id="applyBtn">Apply</button>
+      <button class="btn-danger" id="resetBtn">Reset All Data</button>
+    </div>
+  </div>`;
+}
+
+// ══════ EVENT HANDLERS (delegated — never re-render on input) ══
+function rowOf(el){ const r=el.closest('.erow'); if(!r) return{}; return{row:r,id:r.dataset.id,co:r.dataset.co,type:r.dataset.type}; }
+
+function onInput(e){
+  const el=e.target;
+  if(el.classList.contains('f-name')){
+    const{id,co,type}=rowOf(el);
+    const item=D.companies[co][type].find(r=>r.id===id);
+    if(item) item.name=el.value;
+  }
+  if(el.classList.contains('f-amt')){
+    const{id,co,type}=rowOf(el);
+    const item=D.companies[co][type].find(r=>r.id===id);
+    if(item){ item.amount=parseFloat(el.value)||0; refreshTotals(co,type); }
+  }
+  if(el.classList.contains('f-note')){
+    const id=el.dataset.id,co=el.dataset.co,type=el.dataset.type;
+    const item=D.companies[co][type].find(r=>r.id===id);
+    if(item) item.note=el.value;
+  }
+}
+
+function onChange(e){
+  const el=e.target;
+  if(el.classList.contains('f-cur')){
+    const{id,co,type}=rowOf(el);
+    const item=D.companies[co][type].find(r=>r.id===id);
+    if(item){ item.currency=el.value; refreshTotals(co,type); }
+  }
+}
+
+function onClick(e){
+  // Delete row
+  if(e.target.dataset.action==='delete'){
+    const{id,co,type}=rowOf(e.target);
+    D.companies[co][type]=D.companies[co][type].filter(r=>r.id!==id);
+    const row=e.target.closest('.erow');
+    const note=document.querySelector(`.erow-note[data-parent="${id}"]`);
+    row&&row.remove(); note&&note.remove();
+    refreshTotals(co,type);
+    return;
+  }
+  // Add row
+  const addBtn=e.target.closest('[data-action="add"]');
+  if(addBtn){
+    const co=addBtn.dataset.co, type=addBtn.dataset.type;
+    const newItem={id:uid(),name:'',currency:'INR',amount:0,note:''};
+    D.companies[co][type].push(newItem);
+    const container=document.getElementById(`rows-${co}-${type}`);
+    const tmp=document.createElement('template');
+    tmp.innerHTML=rowHTML(co,type,newItem);
+    // append both child nodes (erow + erow-note)
+    while(tmp.content.firstChild) container.appendChild(tmp.content.firstChild);
+    container.querySelector('.erow:last-of-type .f-name')?.focus();
+    // Re-query after DOM insert to focus correctly
+    const allRows=container.querySelectorAll('.erow .f-name');
+    allRows[allRows.length-1]?.focus();
+    return;
+  }
+  // Settings apply
+  if(e.target.id==='applyBtn'){
+    D.asOn=document.getElementById('cfgDate').value||D.asOn;
+    D.fxRate=parseFloat(document.getElementById('cfgFX').value)||D.fxRate;
+    document.getElementById('dateBadge').textContent='AS ON '+D.asOn.toUpperCase();
+    saveData(); renderPage(); return;
+  }
+  // Settings reset
+  if(e.target.id==='resetBtn'){
+    if(!confirm('Reset all data to original sheet values?')) return;
+    D=JSON.parse(JSON.stringify(DEFAULTS));
+    saveData(); renderPage(); return;
+  }
+}
+
+// ══════ LIVE TOTALS (no page re-render) ═══════════════════════
+function refreshTotals(co,type){
+  const total=D.companies[co][type].reduce((s,r)=>s+toINR(r.amount,r.currency),0);
+  const chip=document.getElementById(`chip-${co}-${type}`);
+  const tv=document.getElementById(`tv-${co}-${type}`);
+  if(chip) chip.textContent=fmt(total);
+  if(tv) tv.textContent=fmt(total);
+  refreshBalBar(co);
+}
+function refreshBalBar(coKey){
+  const bar=document.getElementById('balBar'); if(!bar) return;
+  const co=D.companies[coKey]; const t=coTotals(co); const s=t.net>=0;
+  bar.className=`bal-bar ${s?'s':'d'}`;
+  bar.querySelector('.bl').textContent=`Net Balance — ${co.name}`;
+  bar.querySelector('.bsub').textContent=`${fmt(t.rec)} − ${fmt(t.pay)}`;
+  bar.querySelector('.bv').textContent=`${s?'+':''}${fmt(t.net)}`;
+}
+
+// ══════ BOOT ══════════════════════════════════════════════════
+renderPage();
+</script>
+</body>
+</html>
